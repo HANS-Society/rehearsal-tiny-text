@@ -1,0 +1,78 @@
+{
+  "format": "hans-factory-policy/1",
+  "competition": "rehearsal-tiny-text",
+  "hosts": [
+    "app.joinhans.io",
+    "github.com",
+    "joinhans.io",
+    "nodejs.org",
+    "registry.npmjs.org",
+    "www.joinhans.io"
+  ],
+  "packages": [],
+  "limits": {
+    "maxFileBytes": 100000,
+    "maxLockfileBytes": 2000000,
+    "maxChangedFiles": 100,
+    "maxCodeLineLength": 500,
+    "maxBlobChars": 200,
+    "testTimeoutMs": 60000,
+    "outputBytes": 1000000,
+    "coverageLines": 80,
+    "minEdgeTests": 3
+  },
+  "style": {
+    "finalNewline": true,
+    "trailingSpace": false,
+    "tabs": false,
+    "maxLineLength": 120
+  },
+  "steps": [],
+  "publicTests": {
+    "tests/public/duration.test.mjs": {
+      "tests": 5,
+      "sha256": "18f446e77d638ad0b282487a1c60985e8c8945d8703bb3aaaee689476f4de293"
+    },
+    "tests/public/slugify.test.mjs": {
+      "tests": 5,
+      "sha256": "24a8284911795373b0e8f968df6b87006e3aef1699cd978e310ae98a1521eaad"
+    }
+  },
+  "tasks": {
+    "TT-1": {
+      "kind": "build",
+      "paths": [
+        "src/slugify.js",
+        "tests/unit/slugify.test.mjs"
+      ],
+      "packages": [],
+      "dependsOn": [],
+      "tests": [
+        "tests/public/slugify.test.mjs"
+      ]
+    },
+    "TT-2": {
+      "kind": "build",
+      "paths": [
+        "src/duration/**",
+        "tests/unit/duration/**"
+      ],
+      "packages": [],
+      "dependsOn": [],
+      "tests": [
+        "tests/public/duration.test.mjs"
+      ]
+    },
+    "TT-A1": {
+      "kind": "attack",
+      "target": "TT-1"
+    },
+    "TT-A2": {
+      "kind": "attack",
+      "target": "TT-2"
+    },
+    "TT-V1": {
+      "kind": "verify"
+    }
+  }
+}
