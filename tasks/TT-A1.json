@@ -1,0 +1,8 @@
+{
+  "key": "TT-A1",
+  "kind": "attack",
+  "title": "Attack the slug maker",
+  "ubai": 3000,
+  "hours": 2,
+  "target": "TT-1"
+}

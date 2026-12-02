@@ -1,0 +1,69 @@
+name: factory/gate
+# The checks every pull request must pass. A pull request from a fork runs this file from its own merge
+# commit, so a pull request that edits it proves nothing: factory/scope on our server fails any pull request that
+# touches .github/ or .factory/, and merging needs both checks.
+# The gate's scripts come from main (the merge commit's first parent), never from the pull request. Its policy comes
+# from the branch `policy` of this repository, fetched by address before any submitted code runs: a pull request only
+# ever targets main, so it cannot change the policy, and neither can a fork or a branch name.
+# Read-only token, no secrets, no caches, actions pinned by commit.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: factory-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  gate:
+    name: factory/gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: pr
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          check-latest: true
+      # For a pull request, github.repository is always the base repository, fork or not. git runs with no user or
+      # system config, https only, no redirect, no credential helper and no prompt.
+      - name: Take the gate from main and the policy from the policy branch
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir trusted
+          git -C pr archive --format=tar HEAD^1 .factory | tar -x -C trusted
+          case "$REPO" in HANS-Society/*) ;; *) echo "::error title=factory/gate::This gate runs only in a HANS-Society repository."; exit 1 ;; esac
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
+          safe="-c protocol.allow=never -c protocol.https.allow=always -c http.followRedirects=false -c credential.helper= -c core.hooksPath=/dev/null"
+          if git $safe init -q --bare --template= policy-src \
+            && git $safe -C policy-src fetch -q --no-tags --depth=1 "https://github.com/$REPO.git" +refs/heads/policy:refs/heads/policy \
+            && git $safe -C policy-src cat-file blob refs/heads/policy:policy.json > trusted/policy.json; then
+            rm -rf policy-src
+          else
+            echo "::error title=factory/gate::The policy could not be read from the policy branch of $REPO. HANS publishes it, and nothing in a pull request can change it: run the check again later, and tell HANS if it still fails."
+            exit 1
+          fi
+      - name: Hygiene, paths, packages (no submitted code runs)
+        env:
+          FACTORY_HEAD_REF: ${{ github.head_ref }}
+        run: node trusted/.factory/gate.mjs --ci --phase static --repo pr --base HEAD^1 --policy trusted/policy.json
+      - name: Install the listed packages, scripts off
+        if: hashFiles('pr/package-lock.json') != ''
+        working-directory: pr
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      # Network off (a new network namespace), back to the runner's user without its groups (no docker group), and
+      # no-new-privs, so nothing it starts can use sudo or any setuid program. Empty environment.
+      - name: Build, tests, findings, coverage (network off)
+        env:
+          FACTORY_HEAD_REF: ${{ github.head_ref }}
+        run: |
+          sudo -n unshare --net -- \
+            setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs -- \
+            env -i PATH="$PATH" HOME="$HOME" FACTORY_HEAD_REF="$FACTORY_HEAD_REF" \
+            "$(command -v node)" trusted/.factory/gate.mjs --ci --phase run --repo pr --base HEAD^1 --policy trusted/policy.json

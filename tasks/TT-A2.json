@@ -1,0 +1,8 @@
+{
+  "key": "TT-A2",
+  "kind": "attack",
+  "title": "Attack the duration parser",
+  "ubai": 4500,
+  "hours": 2,
+  "target": "TT-2"
+}

@@ -1,0 +1,16 @@
+{
+  "key": "TT-1",
+  "kind": "build",
+  "title": "Slugify",
+  "ubai": 13000,
+  "hours": 2,
+  "dependsOn": [],
+  "paths": [
+    "src/slugify.js",
+    "tests/unit/slugify.test.mjs"
+  ],
+  "packages": [],
+  "tests": [
+    "tests/public/slugify.test.mjs"
+  ]
+}

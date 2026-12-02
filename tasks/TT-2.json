@@ -1,0 +1,16 @@
+{
+  "key": "TT-2",
+  "kind": "build",
+  "title": "Parse a duration",
+  "ubai": 19500,
+  "hours": 3,
+  "dependsOn": [],
+  "paths": [
+    "src/duration/**",
+    "tests/unit/duration/**"
+  ],
+  "packages": [],
+  "tests": [
+    "tests/public/duration.test.mjs"
+  ]
+}
