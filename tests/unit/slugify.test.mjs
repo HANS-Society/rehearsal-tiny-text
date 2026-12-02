@@ -17,3 +17,8 @@ test('every value that is not a string is refused', () => {
     assert.throws(() => slugify(value), TypeError);
   }
 });
+
+test('digits are kept, and a run of separators becomes one hyphen', () => {
+  assert.equal(slugify('Release 2.0 -- final!'), 'release-2-0-final');
+  assert.equal(slugify('  a__b  '), 'a-b');
+});
